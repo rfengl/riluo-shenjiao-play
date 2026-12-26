@@ -69,7 +69,7 @@ function scene(b) {
   if (kind) for (let i = 0; i < (kind === "rain" ? 80 : kind === "snow" ? 110 : 26); i++) { const d = document.createElement("i"); d.style.cssText = `left:${Math.random() * 108 - 4}%;animation-delay:${-Math.random() * 9}s;--s:${.6 + Math.random() * .9};--x:${Math.random() * 16 - 8}vw`; air.append(d); }
   if (kind === "rain") for (let i = 0; i < 18; i++) { const d = document.createElement("b"); d.style.cssText = `left:${Math.random() * 98}%;top:${66 + Math.random() * 30}%;animation-delay:${-Math.random()}s`; air.append(d); }   // 地上的水花
   const amb = fx.includes("rain") ? "rain" : fx.includes("fire") ? "fire" : fx.includes("snow") || n === "gate" ? "wind" : fx.includes("leaf") ? "leaves" : n === "town" ? "market" : n === "night" || n === "homed" || fx.includes("dark") ? "night" : n === "path" || n === "herb" || n === "homeb" ? "birds" : "";
-  Sound.ambient(AMBS.includes(amb) ? amb : "", { wind: .4, rain: .42, fire: .4, leaves: .3 }[amb] || .2);
+  Sound.ambient(AMBS.includes(amb) ? amb : "");
   if (!tune) Sound.mood(fx.includes("fire") ? "tense" : n);
 }
 const clear = () => { put($("girl"), null); put($("other"), null); put($("hero"), "hero"); focus(null); };
