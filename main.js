@@ -9,15 +9,13 @@ const MONTH = "一二三四五六七八九十".split("").concat("十一", "十�
 const ABOUT = { y: "黄圣女秋小芸。胆子很小，一害怕就先出手，出手很重。", g: "绿圣女柳叶青。说话不好听，下毒是她打招呼的方式，解药要预约。", r: "红圣女陆小樱。嘴上说的跟心里想的永远相反，帮了人一定说是顺路。", b: "蓝圣女水若兰。话很少，想好了才开口，所以老是在回答上一个问题。", c: "橙圣女沐湘澄。跟谁都熟，什么都要办活动，祸也是她闯的。", p: "紫圣女凤天薇。样样都要第一，连发呆都排进时辰表。", d: "靛圣女琉璃蓝，眼睛一蓝一紫。白天对你很好，太阳一下山变成琉璃紫，专门欺负你。" };
 const NOTE = { qiu: "黄圣女，一怕就先出手", liu: "绿圣女，下毒像打招呼", ying: "红圣女，嘴硬，扛着棍子散步", shui: "蓝圣女，话少，而且慢", mu: "橙圣女，什么都要办活动", feng: "紫圣女，样样都要第一", duo: "靛圣女。白天叫琉璃蓝，对你很好；太阳一下山变成琉璃紫，专门欺负你" }, YARDS = Object.keys(LINE);
 const KIND = { f: "陪她", k: "练功", n: "找别人", l: "偷懒", s: "支线" };
-const ENDT = { ye1: "最胆小的教主府", ye2: "她搬走了", ye3: "还是随从", ye4: "流动豆腐摊", ye5: "追到忘记为止", ye6: "第三十八条", ge1: "全教吃饭", ge2: "四十九杯茶", ge3: "还是管预约簿", ge4: "流动凉茶铺", ge5: "追到忘记为止", ge6: "日落凉茶" };
-const HOW = ["赢下大典，武力和好感都够高", "赢下大典，但是只顾着练功", "赢下大典，自己的武功却还不行", "输了大典，但她舍不得你", "输了大典，一个人跑", "把这一年的怪事都想明白了", "只能留一个，你留下了琉璃蓝", "只能留一个，你留下了琉璃紫", "在岔路口选了另一条路，走到了底"], how = e => HOW[e[0] !== "d" && e[2] === "7" ? 8 : e[2] - 1];
-const CLUE = { 甜味: "粮仓失火那天，有一股烤甜的味道", 地瓜: "教主半夜起来吃烤地瓜，跟粮仓那天一个味", 回过家: "中秋那晚，陪她回过家", 火场皮: "火场捡到的，一块烤焦的地瓜皮", 柜中皮: "药柜里捡到的，一小块干地瓜皮", 团圆饭: "中秋那桌菜，总算有人吃了", 真本: "《日落神功》的真本", 站出来: "武林大会上，你站在她后面没走" };
-const clue = x => CLUES[S.line]?.[x] || CLUE[x], endT = e => ENDT[e] || SC[e].t.replace(/^.*?：/, ""), endsOf = p => seen.ends.filter(e => e[0] === p).length;
+const HOW = ["赢下大典，武力和好感都够高", "赢下大典，可是她信不过你", "赢下大典，你自己的武功却还不够", "输了大典，她不肯让你忘", "输了大典，你一个人走", "查清了二十年前那一夜", "只能留一个，你留下了琉璃蓝", "只能留一个，你留下了琉璃紫", "在岔路口选了另一条路，走到了底"], how = e => HOW[e[0] !== "d" && e[2] === "7" ? 8 : e[2] - 1];
+const clue = x => CLUES[S.line]?.[x], endT = e => SC[e].t.replace(/^.*?：/, ""), endsOf = p => seen.ends.filter(e => e[0] === p).length;
 const least = l => { const m = Math.min(...l.map(endsOf)), a = l.filter(p => endsOf(p) === m); return a[Math.floor(Math.random() * a.length)]; };   // 看过结局最少的院子
 const endN = p => Object.keys(SC).filter(k => k[0] === p && /^.e\d$/.test(k)).length;
 const endPic = e => pic(NOPIC.includes(e) ? "bg_" + SC[e].bg.split(" ")[0] : e);   // 结局图还没画的，先放场景
 const REC = 200, clamp = v => Math.max(0, Math.min(100, v)), gain = (v, d) => clamp(d <= 0 ? v + d : v + d * .6 * (1 - v / 125));
-const fresh = () => ({ line: "", m: 1, step: 0, w: 10, h: 10, f: [], used: [], pick: 0, won: null, meet: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].sort(() => Math.random() - .5).slice(0, 6), n: 0, score: "" });
+const fresh = () => ({ line: "", m: 1, step: 0, w: 10, h: 10, f: [], used: [], pick: 0, won: null, meet: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].sort(() => Math.random() - .5).slice(0, 6), n: 0, score: "", xin: 0, mai: [0, 0, 0], eq: [] });
 let S = fresh(), seen = read("rl_seen", { sc: [], ends: [], who: [], runs: 0 });
 const add = (l, x) => { if (!l.includes(x)) l.push(x); };
 const save = () => { if (S.line) write("rl_run", S); write("rl_seen", seen); };
@@ -51,17 +49,18 @@ function walk(el, n) {
 const dress = (el, n) => { el.src = pic(n); el.style.setProperty("--r", SIZE[n]?.[2] || 1); el.style.setProperty("--a", SIZE[n] ? SIZE[n][0] / SIZE[n][1] : .6); };
 function show(n) {
   if (!n) return; const g = girlOf();
-  if (base(n) === "hero") put($("hero"), n, "hop"); else if (g && base(n) === g) put($("girl"), n, "hop"); else put($("other"), n);
+  if (base(n) === "hero") put($("hero"), mien(n), "hop"); else if (g && base(n) === g) put($("girl"), n, "hop"); else put($("other"), n);
   const who = Object.keys(CASTIMG).find(k => CASTIMG[k] === base(n)); if (who && S.line) add(seen.who, S.line + base(n));
 }
+const HARD = { tense: { "": "hero_grim", calm: "hero_grim", proud: "hero_firm", bowl: "hero_grim", cheer: "hero_firm" }, part: { "": "hero_sad", calm: "hero_sad", proud: "hero_sad", bowl: "hero_sad", cheer: "hero_sad" } };   // 出大事的时候，主角不嬉皮笑脸
+const mien = n => base(n) !== "hero" ? n : HARD[tune || (bgNow.includes("fire") ? "tense" : "")]?.[n.split("_")[1] || ""] || n;
 const slot = n => !n ? null : base(n) === "hero" ? $("hero") : base(n) === girlOf() ? $("girl") : $("other");
 const focus = el => { for (const i of ["hero", "girl", "other"]) $(i).classList.toggle("off", !!el && $(i) !== el); };
 // 这些段落整段用「心动」或「紧张」，其他的跟着场景走
-const LOVE = new Set("y08 ym08 yf7 yf8 ye1 ye4 g08 gm08 gm09 gf6 gf7 gb3 ge1 ge4".split(" ")), TENSE = new Set("y03 g03 y05 y11 g11 yb1 ye5 ge5".split(" "));
 const AMBS = ["wind", "leaves", "rain", "fire", "night", "market", "birds"];
 let bgNow = "", tune = "";
-const YARDTUNE = { homer: "ring", homeb: "tea", homec: "town", homep: "hall", homed: "night", gates: "gate" };   // 五个新院子和 gates 借用气氛相近的曲子
-const setTune = t => { tune = t; if (t === "part") put($("hero"), "hero_cry"); $("game").dataset.tune = t; Sound.mood(t || (bgNow.includes("fire") ? "tense" : YARDTUNE[bgNow.split(" ")[0]] || bgNow.split(" ")[0])); };
+const YARDTUNE = { homer: "ring", homeb: "tea", homec: "town", homep: "hall", homed: "night", gates: "gate", tomb: "night" };   // 五个新院子和 gates 借用气氛相近的曲子
+const setTune = t => { tune = t; if (/^hero_(calm|grim|sad)$/.test($("hero").dataset.n || "")) put($("hero"), mien("hero_calm")); $("game").dataset.tune = t; Sound.mood(t || (bgNow.includes("fire") ? "tense" : YARDTUNE[bgNow.split(" ")[0]] || bgNow.split(" ")[0])); };
 function scene(b) {
   if (!b || b === bgNow) return; const [n, ...fx] = b.split(" "); const el = $("bg"); if (bgNow.split(" ")[0] !== n) { el.classList.remove("cut"); void el.offsetWidth; el.classList.add("cut"); } bgNow = b;
   el.style.backgroundImage = `url(${pic("bg_" + n)})`; $("game").dataset.fx = fx.join(" ");
@@ -72,7 +71,7 @@ function scene(b) {
   Sound.ambient(AMBS.includes(amb) ? amb : "");
   if (!tune) Sound.mood(fx.includes("fire") ? "tense" : n);
 }
-const clear = () => { put($("girl"), null); put($("other"), null); put($("hero"), "hero"); focus(null); };
+const clear = () => { put($("girl"), null); put($("other"), null); put($("hero"), mien("hero_calm")); focus(null); };
 const hud = () => {
   $("when").innerHTML = `<b>${MONTH[S.m - 1]}</b><span>${LINE[S.line]?.yard || ""}</span>`; for (const [k, c] of [["w", ".w"], ["h", ".h"]]) { const e = document.querySelector("#hud " + c); e.querySelector("b").textContent = Math.floor(S[k]); e.querySelector("u").style.setProperty("--v", S[k] + "%"); }
 };
@@ -98,7 +97,7 @@ async function say([who, text, img, cond]) {
   for (let i = 1; i <= text.length && !done; i++) { p.textContent = text.slice(0, i); await sleep(/[，。！？…]/.test(text[i - 1]) ? 60 : 24); live(id); }
   p.textContent = text; $("more").hidden = false; document.querySelector("#stage .talk")?.classList.remove("talk"); if (done) { if (!skip) await tap(); } else await wait; live(id);
 }
-const talk = async b => { if (b?.bg) scene(b.bg); for (const l of b?.l || []) await say(l); };
+const talk = async b => { if (b?.bg) scene(b.bg); if (b?.tune) setTune(b.tune); for (const l of b?.l || []) await say(l); };
 
 // ---- 选择 ----
 let leave = () => { };
@@ -144,16 +143,16 @@ function apply(x) {
 
 // ---- 一段戏 ----
 async function act(id) {
-  const s = SC[id], isMain = /^[a-z]\d\dx?$/.test(id); clear(); if (!isMain) put($("girl"), null); scene(s.bg); setTune(s.tune || (LOVE.has(id) ? "love" : TENSE.has(id) ? "tense" : "")); hud(); $("box").hidden = true;
+  const s = SC[id], isMain = /^[a-z]\d\dx?$/.test(id); clear(); if (!isMain) put($("girl"), null); scene(s.bg); setTune(s.tune || ""); hud(); $("box").hidden = true;
   const t = s.t.replace(/^.*?：/, ""), head = /^.r\d$|^.r\d\d$/.test(id) && !isMain ? "路上碰到" : /^[a-z][fknls]\d/.test(id) ? KIND[id[1]] : /^[a-z]c\d$/.test(id) ? "随从那张桌子" : /^[a-z]q\d$/.test(id) ? "岔路口" : /^[a-z]z\d$/.test(id) ? "太阳下山" : /^[a-z][ab]\d$/.test(id) ? "这天有人来找" : MONTH[S.m - 1];
   if (!skip) await title(head, t); add(seen.sc, id); await talk(s); let foe = s.foe?.[0] || 0, k = -1;
   if (s.c) {
     const ok = c => !S.f.includes(c.fx?.no) && (c.fx?.need || []).every(x => S.f.includes(x)) && S.h >= (c.fx?.nh || 0) && S.w >= (c.fx?.nw || 0);
-    k = await (/^.z\d$/.test(id) ? fate : /^.q\d$/.test(id) ? crossroads : choose)(s.c.map(c => ({ t: c.t, lock: !ok(c), no: !!c.fx?.no && S.f.includes(c.fx.no) }))); const c = s.c[k]; S.n++; if (isMain) S.pick = k + 1; if (c.tune) setTune(c.tune); else if (c.fx?.h >= 5 && !tune) { setTune("love"); Sound.play("love"); } await talk(c);
+    k = await (/^.z\d$/.test(id) ? fate : /^.q\d$/.test(id) ? crossroads : choose)(s.c.map(c => ({ t: c.t, lock: !ok(c), no: !!c.fx?.no && S.f.includes(c.fx.no) }))); const c = s.c[k]; S.n++; if (isMain) S.pick = k + 1; if (!c.tune && c.fx?.h >= 5 && !tune) { setTune("love"); Sound.play("love"); } await talk(c);
     if (c.fx?.end) return c.fx.end; apply(c.fx); foe += c.fx?.foe || 0;
   }
   if (s.a) await talk(s.a);
-  if (s.foe) { const won = await fight(s.foe, foe, S.m === 12, /dark/.test(s.bg)); S.won = won; await talk(won ? s.win : s.lose); apply((won ? s.win : s.lose).fx); }
+  if (s.foe) { const won = await fight(s.foe, foe, S.m === 12, /dark|dusk/.test(s.bg) || s.bg.startsWith("night")); S.won = won; await talk(won ? s.win : s.lose); apply((won ? s.win : s.lose).fx); }
   if (s.z) await talk(s.z); if (!s.c || s.fx?.w || s.fx?.h) apply(s.fx);
 }
 async function title(a, b) {
@@ -170,11 +169,13 @@ async function free(nth) {
     leave = () => r(null);
     const draw = () => {
       const mine = k => list.filter(x => x[1] === k); if (!mine(tab).some(k => !lock(k))) tab = Object.keys(KIND).find(k => mine(k).some(x => !lock(x))) || tab;
-      c.innerHTML = `<div class="pane"><header><h1>${MONTH[S.m - 1]}，有空</h1><p>${nth ? "还可以再做一件事。" : "这个月可以做两件事。先做哪件？"}</p></header><nav>${Object.entries(KIND).map(([k, n]) => `<button type="button" data-t="${k}" class="${k === tab ? "on" : ""}" ${mine(k).length ? "" : "disabled"}>${n}<small>${mine(k).length}</small></button>`).join("")}</nav><div class="acts">${mine(tab).sort((a, b) => !!lock(a) - !!lock(b)).map(k => { const x = SC[k].fx, l = lock(k), tags = tab === "k" ? `<em>${x.lv}</em><em class="fit${x.fit}">跟她${x.fit}</em>` : ""; return `<button type="button" class="act" data-k="${k}" ${l ? "disabled" : ""}><b>${esc(SC[k].t.replace(/^(陪她|练功|偷懒|支线)：/, ""))}</b><span>${l ? `<em>${l}</em>` : tags}${!seen.runs || seen.sc.includes(k) ? "" : `<em class="new">没看过</em>`}</span></button>`; }).join("")}</div></div>`;
+      c.innerHTML = `<div class="pane"><header><h1>${MONTH[S.m - 1]}，有空</h1><p>${nth ? "还可以再做一件事。" : "这个月可以做两件事。先做哪件？"}</p></header><nav>${Object.entries(KIND).map(([k, n]) => `<button type="button" data-t="${k}" class="${k === tab ? "on" : ""}" ${mine(k).length ? "" : "disabled"}>${n}<small>${mine(k).length}</small></button>`).join("")}</nav><div class="acts">${mine(tab).sort((a, b) => !!lock(a) - !!lock(b)).map(k => { const x = SC[k].fx, l = lock(k), tags = tab === "k" ? `<em>${x.lv}</em><em class="fit${x.fit}">跟她${x.fit}</em>` : ""; return `<button type="button" class="act" data-k="${k}" ${l ? "disabled" : ""}><b>${esc(SC[k].t.replace(/^(陪她|练功|偷懒|支线)：/, ""))}</b><span>${l ? `<em>${l}</em>` : tags}${!seen.runs || seen.sc.includes(k) ? "" : `<em class="new">没看过</em>`}</span></button>`; }).join("")}${tab === "k" && S.m > 1 && S.m < 11 && sparWho().length && !S.sp?.includes(S.m) ? `<button type="button" class="act spar" data-spar="1"><b>找人切磋</b><span><em>打一场</em><em>心得最多</em></span></button>` : ""}</div></div>`;
+      c.querySelector("[data-spar]")?.addEventListener("click", () => { Sound.play("pick"); r("spar"); });
       c.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.play("tap"); draw(); }); c.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { Sound.play("pick"); r(b.dataset.k); });
     }; draw();
   });
-  c.hidden = true; live(id); if (!got) throw new Quit(); S.used.push(got); S.n++; await act(got);
+  c.hidden = true; live(id); if (!got) throw new Quit(); if (got === "spar") { if (await spar() === false) return free(nth); return; } S.used.push(got); S.n++; await act(got);
+  if (got[1] === "k") { const v = LV[SC[got].fx.lv]?.[2] || 2, up = xinUp(v); toast(`<span class="w">心得 +${v}</span>${SC[got].fx.ty ? `<span class="r">学会一招</span>` : ""}${up ? `<span class="r">心法可以再进一重</span>` : ""}`); }
 }
 
 // ---- 一年 ----
@@ -186,7 +187,7 @@ async function play() {
     if (!S.line) await opening(); if (!S.art) await learn(); if (S.m > 7 && !S.f.some(x => /^走[甲乙]$/.test(x))) S.f.push("走甲");   // 以前的存档，照旧路走
     while (S.m <= 12) {
       const p = S.line, m = S.m, steps = [() => act(road(p + pad(m))), () => m < 12 && act(road(p + "m" + pad(m))), () => arcOf(m) && act(arcOf(m)), async () => { if (!S.meet.includes(m)) return; const l = Object.keys(SC).filter(k => new RegExp(`^${p}r\\d`).test(k) && !S.used.includes(k) && m >= SC[k].fx.m[0] && m <= SC[k].fx.m[1]); const novel = l.filter(k => !seen.sc.includes(k)), from = novel.length ? novel : l; const k = from[Math.floor(Math.random() * from.length)]; S.used.push(k); await act(k); }, () => free(0), () => free(1), () => SC[p + "q1"] && act(p + "q1")];
-      if (S.step === 0 && !skip) await month();
+      if (S.step === 0 && !skip) await month(); if (S.step === 0) await advance();
       while (S.step < (m === 12 ? 1 : m === 7 ? 7 : 6)) { save(); const e = await steps[S.step](); live(id); if (e) return await ending(e); S.step++; }
       if (m === 12 && SC[p + "z1"]?.fx.need.every(n => S.f.includes(n))) return await ending(await act(p + "z1"));
       if (m === 12) return await ending(p + "e" + (S.won ? S.w >= 55 ? S.h >= 55 ? 1 : 2 : 3 : S.h >= 50 ? 4 : 5)); S.m++; S.step = 0;
@@ -209,7 +210,7 @@ async function pickLine(p) {
 
 // ---- 结局 ----
 async function ending(e) {
-  const id = run; clear(); scene(SC[e].bg); setTune(SC[e].tune || (/^de[78]$/.test(e) ? "part" : LOVE.has(e) ? "love" : TENSE.has(e) ? "tense" : "")); $("box").hidden = true; await title("结局", endT(e)); await talk(SC[e]); $("box").hidden = true; add(seen.ends, e); seen.runs++; const st = S; S = fresh(); write("rl_seen", seen); try { localStorage.removeItem("rl_run"); } catch { }
+  const id = run; clear(); scene(SC[e].bg); setTune(SC[e].tune || (/^de[78]$/.test(e) ? "part" : "")); $("box").hidden = true; await title("结局", endT(e)); await talk(SC[e]); $("box").hidden = true; add(seen.ends, e); seen.runs++; const st = S; S = fresh(); write("rl_seen", seen); try { localStorage.removeItem("rl_run"); } catch { }
   Sound.play("gong"); const other = least(YARDS.filter(p => p !== st.line)), rec = st.f.filter(x => x.startsWith("荐:")).length, snap = read("rl_fork", {}), turn = snap.line === st.line && Array.isArray(snap.f) && (seen.road?.[st.line] || []).length === 1;
   const v = await card("", `<div class="pane end"><img class="pic" data-e="${e}" src="${endPic(e)}" alt=""><div><small>结局 ${seen.ends.filter(x => x[0] === e[0]).length} / ${endN(e[0])}</small><h1>${esc(endT(e))}</h1><p>${how(e)}。</p><p class="nums"><span>武力 ${Math.floor(st.w)}</span><span>好感 ${Math.floor(st.h)}</span><span>举荐 ${rec} 人</span><span>做了 ${st.n} 次选择</span></p><div class="row">${turn ? `<button class="btn" data-go="fork">回到岔路口，走另一条路</button>` : ""}<button class="btn ${turn ? "alt" : ""}" data-go="${other}">换去${LINE[other].yard}过一年</button><button class="btn alt" data-go="${st.line}">在${LINE[st.line].yard}再来一次</button><button class="btn alt" data-go="yards">选别的院子</button><button class="btn alt" data-go="home">回首页</button></div></div></div>`);
   if (id !== run) return; if (v === "home") return home(); if (v === "yards") return yards(); if (v === "fork") { run++; S = { ...fresh(), ...snap }; save(); return play(); } start(v);
@@ -226,11 +227,12 @@ function card(cls, html) {
   return new Promise(r => c.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { Sound.start(); Sound.play("pick"); c.hidden = true; r(b.dataset.go); }));
 }
 function bookHtml(t) {
-  const inRun = !!S.line, tabs = { ...(inRun ? { me: "这一年" } : {}), who: "人物", kung: "武功", end: "结局", save: "存档" }; let h = "";
+  const inRun = !!S.line, tabs = { ...(inRun ? { me: "这一年", xiu: "修炼" } : {}), who: "人物", kung: "武功", end: "结局", save: "存档" }; let h = "";
   if (t === "me") {
     const rec = S.f.filter(x => x.startsWith("荐:")).map(x => x.slice(2)), cl = S.f.filter(clue), kf = S.used.filter(k => k[1] === "k");
     h = `<div class="me"><img src="${pic("hero")}" alt=""><img src="${pic(LINE[S.line].img)}" alt=""><div><p>攻击力 <b>${Math.floor(S.w)} × ${Math.floor(S.h)} ＝ ${Math.floor(S.w) * Math.floor(S.h)}</b></p><p>年底对手 ${Math.max(0, SC[S.line + "12"].foe[0] - rec.length * REC)}${rec.length ? `（已经让了 ${rec.length * REC}）` : ""}</p></div></div>${S.f.includes("走甲") || S.f.includes("走乙") ? `<h3>七月底，你选了</h3><p>${esc(SC[S.line + "q1"]?.c[+S.f.includes("走乙")].t || "")}</p>` : ""}<h3>会替她说话的人</h3><p>${rec.map(esc).join("、") || "还没有。多帮帮人。"}</p><h3>记下的事</h3>${cl.map(x => `<p>· ${clue(x)}</p>`).join("") || "<p>还没有。</p>"}<h3>练过的武功</h3><p>${S.art ? `${ARTS[S.art].n}（你自己的，${ARTS[S.art].tip}）。` : ""}${kf.map(k => esc(SC[k].t.replace("练功：", ""))).join("、") || "还没有。"}</p>`;
-  } else if (t === "save") {
+  } else if (t === "xiu") h = trainHtml();
+  else if (t === "save") {
     const r = lastRun(), say = x => `${LINE[x.line].yard}，${MONTH[x.m - 1]}`, two = n => String(n).padStart(2, "0"), when = a => { const d = new Date(a); return `${d.getMonth() + 1}月${d.getDate()}日 ${two(d.getHours())}:${two(d.getMinutes())}`; };
     h = `<p class="tip">${r ? `现在的进度：<b>${say(r)}</b>。平时会自动存，想留着的放进下面三个位子。` : "现在没有进行中的一年。"}</p><div class="slots">${SLOTS.map(i => { const d = saved(i), x = d?.run; return `<div class="slot" data-line="${x?.line || ""}">${x ? `<img src="${pic(LINE[x.line].img)}" alt="">` : "<i>空</i>"}<div><b>${"一二三"[i - 1]}　${x ? say(x) : "空的"}</b><span>${x ? `武力 ${Math.floor(x.w)}　好感 ${Math.floor(x.h)}<br>${when(d.at)}` : "还没有存"}</span></div><div class="do">${x ? `<button class="btn" type="button" data-load="${i}">接着玩</button>` : ""}${r ? `<button class="btn alt" type="button" data-save="${i}">存在这里</button>` : ""}</div></div>`; }).join("")}</div>`;
   } else if (t === "who") h = `<p class="tip">同一个人，在不同的院子里看，是不一样的。</p><div class="folk">${[...YARDS.map(p => [LINE[p].img, p === "d" ? "琉璃蓝" : LINE[p].n, NOTE[LINE[p].img]]), ...ROSTER].map(([i, n, d]) => { const at = YARDS.filter(p => seen.who.includes(p + i)); return at.length ? `<figure><img src="${pic(i)}" alt=""><figcaption><b>${esc(n)}</b><span>${esc(d)}</span><em class="at">${YARDS.map(p => `<i data-line="${p}" class="${at.includes(p) ? "" : "no"}">${LINE[p].c}</i>`).join("")}</em></figcaption></figure>` : `<figure class="q"><img src="${pic(i)}" alt=""><figcaption><b>？？？</b><span>还没碰到</span></figcaption></figure>`; }).join("")}</div>`;
@@ -241,7 +243,7 @@ function bookHtml(t) {
 let bookOpen = false;
 async function book(tab) {
   if (bookOpen) return; bookOpen = true; const d = document.createElement("section"); d.id = "bookcard"; $("game").append(d); let t = tab || (S.line ? "me" : "who");
-  const v = await new Promise(r => { const draw = () => { d.innerHTML = bookHtml(t); d.scrollTop = 0; d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { t = b.dataset.t; Sound.play("tap"); draw(); }); d.querySelectorAll("[data-go]").forEach(b => b.onclick = () => r(b.dataset.go));
+  const v = await new Promise(r => { const draw = () => { d.innerHTML = bookHtml(t); d.scrollTop = 0; d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { t = b.dataset.t; Sound.play("tap"); draw(); }); d.querySelectorAll("[data-go]").forEach(b => b.onclick = () => r(b.dataset.go)); d.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const y = d.querySelector(".page").scrollTop; swap(b.dataset.eq); Sound.play("tap"); draw(); d.querySelector(".page").scrollTop = y; });
     const sure = (b, need, t) => { if (!need || b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = t; Sound.play("tap"); return false; };   // 会盖掉东西的，要按两次
     d.querySelectorAll("[data-save]").forEach(b => b.onclick = () => { const i = b.dataset.save; if (!sure(b, saved(i), "盖掉？再按一次")) return; const ok = putSlot(i); Sound.play("pick"); draw(); d.querySelector(`[data-save="${i}"]`).textContent = ok ? "存好了" : "存不了"; });
     d.querySelectorAll("[data-load]").forEach(b => b.onclick = () => { const a = lastRun(); if (!sure(b, a && !kept(a), "现在的不要了？再按一次")) return; getSlot(b.dataset.load); r("load"); }); }; draw(); });
@@ -253,7 +255,7 @@ function wipe() { run++; tapped = null; for (const i of ["hud", "box", "ask"]) $
 async function home() {
   wipe(); const id = run;
   const old = lastRun(), has = !!old, again = seen.ends.length > 0;
-  const pick = card("home", `<div class="cast">${CAST.map(([p, a, b, x, y, h]) => { const at = `style="--x:${x};--y:${y};--h:${h};--r:${SIZE[a][2]}"`; return p ? `<button type="button" data-who="${p}" data-line="${p}" aria-label="${LINE[p].n}" ${at}><img src="${pic(a)}" alt=""></button>` : `<img class="me" src="${pic(a)}" alt="" ${at}>`; }).join("")}</div><h1><span>日</span><span>落</span><span>神</span><span>教</span></h1><div class="foot"><p aria-live="polite">你只是看了一眼招工告示，就成了魔教圣女的随从。<br>一年以后，她赢，你当教主。她输，你被追杀。</p><div class="row">${has ? `<button class="btn main" data-go="load">继续（${LINE[old.line].yard}，${MONTH[old.m - 1]}）</button>` : ""}<button class="btn ${has ? "alt" : "main"}" data-go="new">${has || again ? "重新报到" : "去报到"}</button>${again ? `<button class="btn alt" data-go="yards">选院子</button>` : ""}<button class="btn alt" data-go="book">见闻录</button>${has || SLOTS.some(saved) ? `<button class="btn alt" data-go="save">存档</button>` : ""}</div></div>`);
+  const pick = card("home", `<div class="cast">${CAST.map(([p, a, b, x, y, h]) => { const at = `style="--x:${x};--y:${y};--h:${h};--r:${SIZE[a][2]}"`; return p ? `<button type="button" data-who="${p}" data-line="${p}" aria-label="${LINE[p].n}" ${at}><img src="${pic(a)}" alt=""></button>` : `<img class="me" src="${pic(a)}" alt="" ${at}>`; }).join("")}</div><h1><span>日</span><span>落</span><span>神</span><span>教</span></h1><div class="foot"><p aria-live="polite">你只是看了一眼招工告示，就成了魔教圣女的随从。<br>一年以后，她赢，你当教主。她输，你要忘了她。</p><div class="row">${has ? `<button class="btn main" data-go="load">继续（${LINE[old.line].yard}，${MONTH[old.m - 1]}）</button>` : ""}<button class="btn ${has ? "alt" : "main"}" data-go="new">${has || again ? "重新报到" : "去报到"}</button>${again ? `<button class="btn alt" data-go="yards">选院子</button>` : ""}<button class="btn alt" data-go="book">见闻录</button>${has || SLOTS.some(saved) ? `<button class="btn alt" data-go="save">存档</button>` : ""}</div></div>`);
   const c = $("card"), face = (b, k) => { const n = CAST.find(x => x[0] === b.dataset.who)[k]; b.firstChild.src = pic(n); b.style.setProperty("--r", SIZE[n][2]); };
   c.querySelectorAll("[data-who]").forEach(b => { new Image().src = pic(CAST.find(x => x[0] === b.dataset.who)[2]); b.onclick = () => { Sound.start(); Sound.play("tap"); c.querySelectorAll(".cast .on").forEach(o => { o.classList.remove("on"); face(o, 1); }); b.classList.add("on"); face(b, 2); c.querySelector(".foot p").textContent = ABOUT[b.dataset.who]; }; });
   const v = await pick;
